@@ -49,6 +49,20 @@ Cada vez que cambies algo y hagas commit, la web se actualiza sola.
   - `--tinta` `#23313D` texto, azul profundo que acompaña al celeste
 - **Tipografía**: Urbanist (Google Fonts), en versión recta para títulos y en itálica liviana para los acentos.
 
+
+## Capturas de resultados
+
+La sección "Resultados" muestra una animación para cada número. Para reemplazarla por la captura real, subí la imagen con este nombre exacto (horizontal, idealmente 1600 × 1000 px):
+
+- `resultado-meta-ads.jpg` → +100 consultas con Meta Ads
+- `resultado-alcance.jpg` → +1.500% de alcance
+- `resultado-visualizaciones.jpg` → +281K visualizaciones
+- `resultado-seguidores.jpg` → de 300 a +2.000 seguidores
+- `resultado-reel.jpg` → 50K+ reproducciones en un Reel
+- `resultado-equipo.jpg` → equipo de 6 profesionales
+
+Si el archivo existe, aparece solo; si no, se ve la animación.
+
 ## Accesibilidad y rendimiento
 
 - Respeta la opción del sistema "reducir movimiento": quien la tenga activada ve el sitio sin animaciones.
