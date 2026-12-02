@@ -13,12 +13,27 @@
     ctx: null, on: false,
     enable() {
       try {
+        // iPhone: play through the silent switch, like a video would
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
         if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx.state !== 'running') this.ctx.resume();
+        // unlock: a tiny silent buffer played inside the tap
+        const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
+        s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+        // older iPhones: a silent <audio> switches the audio session to "playback"
+        if (!this.keep) {
+          const n = 2205, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+          const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+          w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+          this.keep = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+          this.keep.loop = true; this.keep.setAttribute('playsinline', ''); this.keep.volume = 0.01;
+        }
+        this.keep.play().catch(() => {});
         this.on = true; syncToggle();
       } catch (e) { this.on = false; }
     },
-    disable() { this.on = false; syncToggle(); },
+    disable() { this.on = false; if (this.keep) this.keep.pause(); syncToggle(); },
     tone(freq, dur = .35, type = 'sine', vol = .16, delay = 0, slideTo) {
       if (!this.on || !this.ctx) return;
       const c = this.ctx, t = c.currentTime + delay;
@@ -92,7 +107,9 @@
   if (reduce || !intro) { if (intro) intro.remove(); body.classList.add('is-loaded'); body.classList.remove('is-loading'); heroSigPaths.forEach(p => p.style.strokeDashoffset = 0); }
   else {
     const hint = $('#introHint');
-    intro.addEventListener('pointerdown', () => { Snd.enable(); hint.classList.add('off'); }, { once: true });
+    const unlockIntro = () => { if (!Snd.on) Snd.enable(); hint.classList.add('off'); };
+    intro.addEventListener('touchend', unlockIntro, { once: true });
+    intro.addEventListener('click', unlockIntro, { once: true });
     const sig = $('#introSig'), paths = $$('.sig', sig), lens = prepSig(paths), star = $('#star');
     const toScreen = (p, len) => { const pt = p.getPointAtLength(len); const m = sig.getScreenCTM(); return { x: pt.x * m.a + pt.y * m.c + m.e, y: pt.x * m.b + pt.y * m.d + m.f }; };
     const place = (x, y) => { star.style.transform = `translate(${x}px,${y}px)`; };
@@ -451,4 +468,31 @@
   addEventListener('resize', requestTick);
   $$('.reveal-up, .contact__big, .traits').forEach((el, k) => { if (el.classList.contains('reveal-up')) el.style.transitionDelay = ((k % 4) * .08) + 's'; io.observe(el); });
   onScroll();
+
+/* ---- Formación: abrir el moño ---- */
+(() => {
+  document.querySelectorAll('.gift').forEach(g => {
+    const head = g.querySelector('.gift__head');
+    head.addEventListener('click', () => {
+      const open = !g.classList.contains('is-open');
+      g.classList.toggle('is-open', open);
+      head.setAttribute('aria-expanded', String(open));
+      const hint = g.querySelector('.gift__hint');
+      if (open) {
+        if (typeof Snd !== 'undefined' && Snd.on) { Snd.whoosh(false); setTimeout(() => Snd.chime(), 250); }
+        const tie = g.querySelector('.bow').getBoundingClientRect(), box = g.getBoundingClientRect();
+        const cx = tie.left + tie.width / 2 - box.left, cy = tie.top + tie.height / 2 - box.top;
+        for (let k = 0; k < 16; k++) {
+          const c = document.createElement('span');
+          c.className = 'confetti' + (k % 3 === 0 ? ' s' : ''); c.textContent = '✦';
+          const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110;
+          c.style.left = cx + 'px'; c.style.top = cy + 'px';
+          c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d - 30 + 'px');
+          c.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+          g.appendChild(c); setTimeout(() => c.remove(), 1100);
+        }
+      } else if (typeof Snd !== 'undefined' && Snd.on) Snd.pop();
+    });
+  });
+})();
 }
